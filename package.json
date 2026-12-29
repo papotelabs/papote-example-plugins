@@ -8,6 +8,9 @@
   "engines": {
     "node": ">=22.6"
   },
+  "devDependencies": {
+    "@papote/plugin": "link:.sdk/packages/plugin"
+  },
   "scripts": {
     "postinstall": "node scripts/build-sdk.mjs",
     "build": "pnpm -r run build",

@@ -1,0 +1,67 @@
+# A clean install, build and test of both plugins, as on a machine that has nothing cached.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+  PAPOTE_CARGO_LOCKED: "1"
+
+jobs:
+  build:
+    name: Install, build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain
+        run: |
+          rustup set profile minimal
+          rustup toolchain install
+          rustup target add wasm32-wasip2
+          rustup show active-toolchain
+          cargo --version
+
+      # clang and llvm-ar: crates such as ring compile C for wasm32-wasip2.
+      - name: Find clang and llvm-ar
+        run: |
+          command -v clang >/dev/null 2>&1 || { echo "::error::clang not found on the runner image"; exit 1; }
+          if ! command -v llvm-ar >/dev/null 2>&1; then
+            llvm="$(dirname "$(readlink -f "$(command -v clang)")")"
+            [ -x "$llvm/llvm-ar" ] || { echo "::error::llvm-ar not found beside $(command -v clang)"; exit 1; }
+            echo "$llvm" >> "$GITHUB_PATH"
+          fi
+
+      # The pnpm version is the `packageManager` of package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22 # engines.node: >=22.6
+
+      # The postinstall script fetches and builds Papote's SDK at the pinned commit.
+      - name: Install
+        run: |
+          pnpm install --frozen-lockfile
+          cargo fetch --locked
+
+      - name: Build
+        run: pnpm build
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test

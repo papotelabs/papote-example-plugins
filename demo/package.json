@@ -14,10 +14,10 @@
     "coverage": "vitest run --coverage --coverage.reportOnFailure --coverage.reporter=lcov --coverage.reporter=text-summary"
   },
   "dependencies": {
-    "@papote/plugin": "git+https://github.com/papotelabs/papote.git#b697d2beba2537ad29cb6df35336c8a81065615e&path:/packages/plugin"
+    "@papote/plugin": "link:../.sdk/packages/plugin"
   },
   "devDependencies": {
-    "@papote/plugin-common": "git+https://github.com/papotelabs/papote.git#b697d2beba2537ad29cb6df35336c8a81065615e&path:/packages/plugin-common",
+    "@papote/plugin-common": "link:../.sdk/packages/plugin-common",
     "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",

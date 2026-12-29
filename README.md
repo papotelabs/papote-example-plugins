@@ -14,18 +14,16 @@ The demo `requires` dice-faces, so install both to see the faces.
 Papote's SDK is not published. Both plugins take it from one pinned commit of `papotelabs/papote`:
 
 - Rust: `papote-plugin-sdk`, a Cargo git dependency with `rev = "…"` in each `backend/Cargo.toml`.
-- TypeScript: `@papote/plugin` and `@papote/plugin-common`, pnpm git dependencies at the same commit (`&path:/packages/…`) in each plugin's `package.json`. `@papote/plugin-common` depends on `@papote/plugin` as `workspace:*`, so `pnpm-workspace.yaml` overrides that with the same git dependency.
+- TypeScript: `@papote/plugin` and `@papote/plugin-common`, `link:` dependencies on the gitignored folder `.sdk/`. `scripts/build-sdk.mjs`, the root's `postinstall`, fills it: it fetches the same commit (pnpm cannot install a subfolder of a git repository reliably), builds `@papote/plugin` as Papote does (its `exports` point at `dist/`) and copies both packages. It needs `git` and network access.
 
-To move to a newer Papote, change the commit in those four places (the two `Cargo.toml`, the two `package.json`, and the override), then refresh both lockfiles (`cargo update -p papote-plugin-sdk`, `pnpm install --no-frozen-lockfile`). The lockfiles, `pnpm-lock.yaml` and `Cargo.lock`, are committed: builds use `pnpm install --frozen-lockfile` and `cargo --locked`.
-
-`@papote/plugin` publishes `dist/`, which a git dependency does not build. `scripts/build-sdk.mjs`, the root's `postinstall`, fetches the same commit, builds the package as Papote does and copies its `dist/` into the installed package. It needs `git` and network access.
+To move to a newer Papote, change the commit in three places (`PAPOTE_REV` in `scripts/build-sdk.mjs`, and `rev` in the two `backend/Cargo.toml`), then refresh the Cargo lockfile (`cargo update -p papote-plugin-sdk`) and delete `.sdk/`. The lockfiles, `pnpm-lock.yaml` and `Cargo.lock`, are committed: builds use `pnpm install --frozen-lockfile` and `cargo --locked`. `.github/workflows/ci.yml` runs that clean install, the build and the tests on every push.
 
 ## Build and test
 
 You need Node 22.6 or later, pnpm 10, and Rust 1.90 with the `wasm32-wasip2` target (`rust-toolchain.toml` asks rustup for both).
 
 ```sh
-pnpm install --frozen-lockfile   # installs, then builds @papote/plugin's dist/
+pnpm install --frozen-lockfile   # installs, then fetches and builds the SDK into .sdk/
 pnpm build                       # demo/dist and dice-faces/dist: views, and the backends' .wasm
 pnpm typecheck                   # the demo's views and tests
 pnpm test                        # vitest for the views, cargo fmt --check and cargo test for the backends

@@ -10,6 +10,6 @@
     "test": "cargo fmt --check --manifest-path backend/Cargo.toml && cargo test --manifest-path backend/Cargo.toml"
   },
   "devDependencies": {
-    "@papote/plugin-common": "git+https://github.com/papotelabs/papote.git#b697d2beba2537ad29cb6df35336c8a81065615e&path:/packages/plugin-common"
+    "@papote/plugin-common": "link:../.sdk/packages/plugin-common"
   }
 }

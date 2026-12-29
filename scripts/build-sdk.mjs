@@ -1,35 +1,32 @@
-// Gives the installed @papote/plugin its dist/. Run by the root's `postinstall`, so `pnpm install`
-// leaves a package the views can import.
+// Provides Papote's TypeScript SDK, @papote/plugin (built) and @papote/plugin-common, in `.sdk/`.
+// Run by the root's `postinstall`, so `pnpm install` leaves packages the plugins can import.
 //
-// Why: @papote/plugin is a pnpm git dependency, pinned to one commit of papotelabs/papote, but its
-// `exports` point at dist/, which that repository does not commit and a git dependency does not
-// build (no `prepare` script; its `files` also leave src/ out of what pnpm installs). So this script
-// fetches the same commit (only packages/plugin and bindings/, which the build reads), builds the
-// package there as Papote does (`pnpm --filter @papote/plugin run build`) and copies dist/ into the
-// installed package. If Papote's package gains a `prepare` script, delete this script and the
-// `postinstall` entry.
+// Why: Papote's SDK is not published, and pnpm cannot install a subfolder of a git repository
+// reliably (the lockfile drops the `path`, so both packages came out as the repository's root).
+// The plugins depend on `link:` folders of `.sdk/` instead (gitignored; the root's too, for what
+// plugin-common imports), which this script fills from one pinned commit of papotelabs/papote: it
+// fetches only packages/plugin, packages/plugin-common and bindings/ (which the build reads), builds
+// @papote/plugin there as Papote does (`pnpm --filter @papote/plugin run build`, since its `exports`
+// point at dist/) and copies both packages. If Papote publishes them, delete this script, `.sdk/`
+// and the `postinstall` entry.
+//
+// To move to a newer Papote, change PAPOTE_REV below (and `rev` in the two backend/Cargo.toml).
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+/** The one Papote commit the TypeScript SDK comes from. */
+const PAPOTE_REV = "b697d2beba2537ad29cb6df35336c8a81065615e";
 const REPOSITORY = "https://github.com/papotelabs/papote.git";
 
-/** The Papote commit the dependencies are pinned to, read from the workspace's override. */
-const rev = /@papote\/plugin"?:\s*"?git\+[^#\s"]+#([0-9a-f]{40})/.exec(readFileSync(join(root, "pnpm-workspace.yaml"), "utf8"))?.[1];
-if (!rev) throw new Error("build-sdk: no pinned Papote commit found in pnpm-workspace.yaml");
+const root = fileURLToPath(new URL("..", import.meta.url));
+const sdk = join(root, ".sdk");
+const stamp = join(sdk, "REV");
 
-/** The installed package every importer of @papote/plugin resolves to. */
-const installed = new Set();
-for (const plugin of ["demo"]) {
-  const link = join(root, plugin, "node_modules", "@papote", "plugin");
-  if (existsSync(link)) installed.add(realpathSync(link));
-}
-const missing = [...installed].filter((dir) => !existsSync(join(dir, "dist", "packages", "plugin", "src", "index.js")));
-if (missing.length === 0) process.exit(0);
+if (existsSync(stamp) && readFileSync(stamp, "utf8").trim() === PAPOTE_REV) process.exit(0);
 
 /** Runs a program, failing the script with its own status. `pnpm` is a .cmd on Windows. */
 function run(command, args, cwd) {
@@ -45,13 +42,22 @@ const work = mkdtempSync(join(tmpdir(), "papote-sdk-"));
 try {
   run("git", ["init", "--quiet", work], root);
   run("git", ["remote", "add", "origin", REPOSITORY], work);
-  run("git", ["sparse-checkout", "set", "packages/plugin", "bindings"], work);
-  run("git", ["fetch", "--quiet", "--depth", "1", "--filter=blob:none", "origin", rev], work);
+  run("git", ["sparse-checkout", "set", "packages/plugin", "packages/plugin-common", "bindings"], work);
+  run("git", ["fetch", "--quiet", "--depth", "1", "--filter=blob:none", "origin", PAPOTE_REV], work);
   run("git", ["checkout", "--quiet", "FETCH_HEAD"], work);
   run("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts", "--filter", "@papote/plugin"], work);
   run("pnpm", ["--filter", "@papote/plugin", "run", "build"], work);
-  for (const dir of missing) cpSync(join(work, "packages", "plugin", "dist"), join(dir, "dist"), { recursive: true });
-  console.error(`build-sdk: @papote/plugin ${rev.slice(0, 12)}: dist/ built`);
+
+  rmSync(sdk, { recursive: true, force: true });
+  mkdirSync(join(sdk, "packages"), { recursive: true });
+  for (const name of ["plugin", "plugin-common"]) {
+    cpSync(join(work, "packages", name), join(sdk, "packages", name), {
+      recursive: true,
+      filter: (path) => !/[\\/]node_modules([\\/]|$)/.test(path),
+    });
+  }
+  writeFileSync(stamp, `${PAPOTE_REV}\n`);
+  console.error(`build-sdk: @papote/plugin and @papote/plugin-common ${PAPOTE_REV.slice(0, 12)}: ready in .sdk/`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

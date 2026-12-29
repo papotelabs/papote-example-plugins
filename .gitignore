@@ -1,4 +1,6 @@
 node_modules/
+# Papote's TypeScript SDK at the pinned commit, which scripts/build-sdk.mjs fills on install.
+.sdk/
 # What `pnpm build` makes: the bundled views and the backends' components.
 dist/
 # Cargo's build folder, shared by both backends.
