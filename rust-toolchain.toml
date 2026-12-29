@@ -1,0 +1,5 @@
+# The backends need Rust 1.90 (`rust-version` in their Cargo.toml) and build for wasm32-wasip2.
+[toolchain]
+channel = "1.90.0"
+components = ["rustfmt"]
+targets = ["wasm32-wasip2"]

@@ -1,0 +1,7 @@
+node_modules/
+# What `pnpm build` makes: the bundled views and the backends' components.
+dist/
+# Cargo's build folder, shared by both backends.
+target/
+# Test coverage.
+coverage/

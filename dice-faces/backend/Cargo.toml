@@ -1,0 +1,16 @@
+# dice-faces' backend: a WebAssembly component of the `papote:plugin@0.1.0` world, built by
+# `pnpm build` (scripts/build-backend.mjs) into dist/backend/dice-faces.wasm. A member of this repository's workspace.
+[package]
+name = "papote-plugin-dice-faces"
+version = "1.3.0"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+papote-plugin-sdk = { git = "https://github.com/papotelabs/papote", rev = "b697d2beba2537ad29cb6df35336c8a81065615e" }
+serde_json = "1.0"

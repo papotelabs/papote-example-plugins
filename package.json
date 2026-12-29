@@ -1,0 +1,17 @@
+{
+  "name": "papote-example-plugins",
+  "private": true,
+  "description": "Two example plugins for Papote, demo and dice-faces, built outside the Papote repository.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "postinstall": "node scripts/build-sdk.mjs",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test"
+  }
+}

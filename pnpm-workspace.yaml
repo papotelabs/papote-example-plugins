@@ -1,0 +1,13 @@
+# The two example plugins, one pnpm workspace and one lockfile.
+packages:
+  - demo
+  - dice-faces
+
+# esbuild (the demo bundles its views with it) checks its platform binary on install.
+onlyBuiltDependencies:
+  - esbuild
+
+# @papote/plugin-common depends on @papote/plugin as `workspace:*`, which means nothing here:
+# both come from the same Papote commit.
+overrides:
+  "@papote/plugin": "git+https://github.com/papotelabs/papote.git#b697d2beba2537ad29cb6df35336c8a81065615e&path:/packages/plugin"
